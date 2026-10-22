@@ -1,8 +1,11 @@
+import 'dart:developer';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:samy_mossad_assistant/core/database_helper.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/entities/exam_result_entity.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/entities/exam_student_entity.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/add_student_result_usecase.dart';
+import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/delete_student_result_usecase.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/get_exam_results_usecase.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/get_exam_students_usecase.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/presentation/cubit/exam_results_state.dart';
@@ -11,17 +14,20 @@ class ExamResultsCubit extends Cubit<ExamResultsState> {
   final GetExamResultsUseCase getExamResultsUseCase;
   final GetExamStudentsUseCase getExamStudentsUseCase;
   final AddStudentResultUseCase addStudentResultUseCase;
+  final DeleteStudentResultUseCase deleteStudentResultUseCase;
   final DatabaseHelper databaseHelper;
   final int examId;
 
   List<ExamStudentEntity> _allStudents = [];
   List<ExamStudentEntity> _filteredStudents = [];
   List<ExamResultEntity> _currentResults = [];
+  final Set<int> _addedStudentIds = {};
 
   ExamResultsCubit(
     this.getExamResultsUseCase,
     this.getExamStudentsUseCase,
     this.addStudentResultUseCase,
+    this.deleteStudentResultUseCase,
     this.databaseHelper,
     this.examId,
   ) : super(ExamResultsInitial());
@@ -91,17 +97,28 @@ class ExamResultsCubit extends Cubit<ExamResultsState> {
 
   Future<void> loadExamStudents(int classroomId, int centerId) async {
     try {
-      // Get student IDs who already have results
-      final studentIdsWithResults = _currentResults
-          .map((r) => r.studentId)
-          .toList();
+      // Refresh results so students graded since the last load are excluded
+      final latest = await getExamResultsUseCase(examId);
+      latest.fold(
+        (error) => log('loadExamStudents: failed to refresh results: $error'),
+        (results) => _currentResults = results,
+      );
 
-      // Get students from local database who don't have results yet
-      final localStudents = await databaseHelper.getStudentsWithoutExamResult(
+      // Results carry both the student code (students.student_id) and the
+      // internal id (students.id); match on either so no graded student leaks.
+      final codesWithResults = {
+        ..._currentResults.map((r) => r.studentCode),
+        ..._addedStudentIds,
+      };
+      final internalIdsWithResults = _currentResults
+          .map((r) => r.studentId)
+          .toSet();
+
+      final localStudents = (await databaseHelper.getStudentsWithoutExamResult(
         classroomId: classroomId,
         centerId: centerId,
-        studentIdsWithResults: studentIdsWithResults,
-      );
+        studentIdsWithResults: codesWithResults.toList(),
+      )).where((s) => !internalIdsWithResults.contains(s.id)).toList();
 
       // Convert to ExamStudentEntity
       _allStudents = localStudents
@@ -118,6 +135,7 @@ class ExamResultsCubit extends Cubit<ExamResultsState> {
 
       _filteredStudents = _allStudents;
     } catch (e) {
+      log('loadExamStudents failed: $e');
       _allStudents = [];
       _filteredStudents = [];
     }
@@ -152,7 +170,37 @@ class ExamResultsCubit extends Cubit<ExamResultsState> {
     );
 
     result.fold((error) => emit(ExamResultsAddError(error)), (_) {
+      _addedStudentIds.add(studentId);
       emit(const ExamResultsAddSuccess('تم إضافة الدرجة بنجاح'));
+    });
+  }
+
+  /// Edits an existing result (the endpoint updates the row if one exists).
+  Future<bool> updateResult({
+    required int studentId,
+    required double mark,
+    String? notes,
+  }) async {
+    final result = await addStudentResultUseCase(
+      localExamId: examId,
+      studentId: studentId,
+      mark: mark,
+      notes: notes,
+    );
+
+    return result.fold((error) => false, (_) => true);
+  }
+
+  /// Deletes a student's result. Returns an error message, or null on success.
+  Future<String?> deleteResult({required int studentCode}) async {
+    final result = await deleteStudentResultUseCase(
+      localExamId: examId,
+      studentId: studentCode,
+    );
+
+    return result.fold((error) => error, (_) {
+      _addedStudentIds.remove(studentCode);
+      return null;
     });
   }
 }

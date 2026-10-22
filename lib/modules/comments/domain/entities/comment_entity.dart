@@ -56,6 +56,9 @@ class CommentsPaginationEntity {
   final int perPage;
   final int from;
   final int to;
+  final int allCount;
+  final int readCount;
+  final int unreadCount;
 
   CommentsPaginationEntity({
     required this.comments,
@@ -65,5 +68,8 @@ class CommentsPaginationEntity {
     required this.perPage,
     required this.from,
     required this.to,
+    required this.allCount,
+    required this.readCount,
+    required this.unreadCount,
   });
 }

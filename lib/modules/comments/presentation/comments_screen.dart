@@ -100,12 +100,12 @@ class CommentsScreen extends StatelessWidget {
                         // Stats Row
                         Row(
                           children: [
-                            Expanded(child: _buildStatCard('الكل', state.total.toString(), Colors.blue, Icons.comment)),
+                            Expanded(child: _buildStatCard('الكل', state.totalAll.toString(), Colors.blue, Icons.comment)),
                             const SizedBox(width: 12),
                             Expanded(
                               child: _buildStatCard(
                                 'غير مقروء',
-                                state.total.toString(), // Will be calculated from all comments
+                                state.totalUnread.toString(), // Will be calculated from all comments
                                 Colors.orange,
                                 Icons.mark_email_unread,
                               ),
@@ -114,7 +114,7 @@ class CommentsScreen extends StatelessWidget {
                             Expanded(
                               child: _buildStatCard(
                                 'مقروء',
-                                (state.total - state.comments.where((c) => !c.isRead).length).toString(),
+                                state.totalRead.toString(), // Will be calculated from all comments
                                 Colors.green,
                                 Icons.mark_email_read,
                               ),

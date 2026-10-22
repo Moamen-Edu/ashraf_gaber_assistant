@@ -10,6 +10,19 @@ List<AbsenceLectureEntity> _toLectures(dynamic value) =>
         .map((e) => AbsenceLectureModel.fromJson(e as Map<String, dynamic>))
         .toList();
 
+LectureExamEntity? _toLectureExam(dynamic value) {
+  if (value is! Map) return null;
+  final mark = num.tryParse('${value['mark']}');
+  return LectureExamEntity(
+    localExamId: _toInt(value['local_exam_id']),
+    name: value['name']?.toString() ?? '',
+    totalMarks: num.tryParse('${value['total_marks']}') ?? 0,
+    hasResult: value['has_result'] == true || value['has_result'] == 1,
+    mark: mark,
+    notes: value['notes']?.toString(),
+  );
+}
+
 class AbsenceLectureModel extends AbsenceLectureEntity {
   const AbsenceLectureModel({
     required super.lectureId,
@@ -22,6 +35,7 @@ class AbsenceLectureModel extends AbsenceLectureEntity {
     super.attendedAt,
     super.isMakeUp,
     super.notes,
+    super.localExam,
   });
 
   factory AbsenceLectureModel.fromJson(Map<String, dynamic> json) {
@@ -36,6 +50,7 @@ class AbsenceLectureModel extends AbsenceLectureEntity {
       attendedAt: json['attended_at']?.toString(),
       isMakeUp: json['is_make_up'] == true || json['is_make_up'] == 1,
       notes: json['notes']?.toString(),
+      localExam: _toLectureExam(json['local_exam']),
     );
   }
 }

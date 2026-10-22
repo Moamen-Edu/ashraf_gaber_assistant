@@ -19,6 +19,7 @@ class CommentsLoaded extends CommentsState {
   final int currentPage;
   final int lastPage;
   final int total;
+  final int totalAll;
   final int totalUnread;
   final int totalRead;
   final CommentFilter filter;
@@ -28,6 +29,7 @@ class CommentsLoaded extends CommentsState {
     required this.currentPage,
     required this.lastPage,
     required this.total,
+    required this.totalAll,
     required this.totalUnread,
     required this.totalRead,
     this.filter = CommentFilter.all,
@@ -39,6 +41,7 @@ class CommentsLoaded extends CommentsState {
     currentPage,
     lastPage,
     total,
+    totalAll,
     totalUnread,
     totalRead,
     filter,
@@ -49,6 +52,7 @@ class CommentsLoaded extends CommentsState {
     int? currentPage,
     int? lastPage,
     int? total,
+    int? totalAll,
     int? totalUnread,
     int? totalRead,
     CommentFilter? filter,
@@ -58,6 +62,7 @@ class CommentsLoaded extends CommentsState {
       currentPage: currentPage ?? this.currentPage,
       lastPage: lastPage ?? this.lastPage,
       total: total ?? this.total,
+      totalAll: totalAll ?? this.totalAll,
       totalUnread: totalUnread ?? this.totalUnread,
       totalRead: totalRead ?? this.totalRead,
       filter: filter ?? this.filter,

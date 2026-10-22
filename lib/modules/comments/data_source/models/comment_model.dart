@@ -67,10 +67,15 @@ class CommentsPaginationModel extends CommentsPaginationEntity {
     required super.perPage,
     required super.from,
     required super.to,
+    required super.allCount,
+    required super.readCount,
+    required super.unreadCount,
   });
 
   factory CommentsPaginationModel.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] as Map<String, dynamic>;
+    final root = json['data'] as Map<String, dynamic>;
+    final counts = (root['counts'] as Map<String, dynamic>?) ?? {};
+    final data = root['comments'] as Map<String, dynamic>;
     final commentsData = data['data'] as List<dynamic>;
 
     return CommentsPaginationModel(
@@ -83,6 +88,9 @@ class CommentsPaginationModel extends CommentsPaginationEntity {
       perPage: data['per_page'],
       from: data['from'] ?? 0,
       to: data['to'] ?? 0,
+      allCount: counts['all'] ?? 0,
+      readCount: counts['read'] ?? 0,
+      unreadCount: counts['unread'] ?? 0,
     );
   }
 }

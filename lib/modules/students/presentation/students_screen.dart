@@ -4,7 +4,9 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:samy_mossad_assistant/core/injection_container.dart' as di;
+import 'package:samy_mossad_assistant/modules/students/domain/entities/student_entity.dart';
 import 'package:samy_mossad_assistant/modules/students/presentation/cubit/students_cubit.dart';
+import 'package:samy_mossad_assistant/modules/students/presentation/student_details_screen.dart';
 import 'package:samy_mossad_assistant/modules/students/presentation/cubit/students_state.dart';
 
 class StudentsScreen extends StatefulWidget {
@@ -27,6 +29,28 @@ class _StudentsScreenState extends State<StudentsScreen> {
           result == ConnectivityResult.mobile ||
           result == ConnectivityResult.wifi ||
           result == ConnectivityResult.ethernet,
+    );
+  }
+
+  Future<void> _openStudentDetails(
+    BuildContext context,
+    StudentEntity student,
+  ) async {
+    bool isOnline;
+    try {
+      final result = await Connectivity().checkConnectivity();
+      isOnline = !result.contains(ConnectivityResult.none);
+    } catch (_) {
+      isOnline = false;
+    }
+    if (!context.mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            StudentDetailsScreen(student: student, isOnline: isOnline),
+      ),
     );
   }
 
@@ -310,6 +334,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 margin: const EdgeInsets.only(bottom: 12),
                                 elevation: 2,
                                 child: ListTile(
+                                  onTap: () =>
+                                      _openStudentDetails(context, student),
                                   contentPadding: const EdgeInsets.all(12),
                                   leading: CircleAvatar(
                                     backgroundColor: Colors.blue,

@@ -1,13 +1,15 @@
 class Constants {
-  static const String baseUrl = "https://ashraf-gaber.codak-e-school.com/api";
-  // static const String baseUrl = "http://172.20.10.2/ashraf_gaber/public/api";
-  static const String storage = "https://ashraf-gaber.codak-e-school.com/storage";
-  // static const String storage = "http://172.20.10.2/ashraf_gaber/public/storage"; 
+  // static const String baseUrl = "https://ashraf-gaber.codak-e-school.com/api";
+  static const String baseUrl = "http://192.168.1.11/ashraf_gaber/public/api";
+  // static const String storage = "https://ashraf-gaber.codak-e-school.com/storage";
+  static const String storage = "http://192.168.1.11/ashraf_gaber/public/storage"; 
 }
 
 class Endpoints {
   static const String login = "/auth/login/assistant";
   static const String getAllStudents = "/assistants/getAllStudents";
+  static String getStudentFullReport(int studentCode) =>
+      "/assistants/students/$studentCode/full-report";
   static const String getLectures = "/assistants/lectures";
   static const String getLectureStudents = "/assistants/getLectureStudents";
   static const String uploadStudentData = "/assistants/uploadStudentData";
@@ -18,6 +20,8 @@ class Endpoints {
   static const String checkStudentAbsence = "/assistants/checkStudentAbsence";
   static const String getLocalExams = "/assistants/local-exams";
   static String getExamResults(int examId) => "/assistants/local-exams/$examId/results";
+  static String deleteStudentResult(int examId, int studentId) =>
+      "/assistants/local-exams/$examId/student-result/$studentId";
   static String getExamStudents(int classroomId, int centerId) =>
       "/assistants/students?classroom_id=$classroomId&center_id=$centerId";
   static const String addStudentResult = "/assistants/local-exams/student-result";

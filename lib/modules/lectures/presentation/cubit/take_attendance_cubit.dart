@@ -193,8 +193,9 @@ class TakeAttendanceCubit extends Cubit<TakeAttendanceState> {
   /// مابيوقفش تسجيل الحضور، وأثناء الفحص بيظهر مؤشر تحميل في الشاشة.
   Future<void> _checkAbsence(
     StudentEntity student,
-    LectureEntity lecture,
-  ) async {
+    LectureEntity lecture, {
+    int? centerId,
+  }) async {
     if (_checkDates.isEmpty) return;
 
     // مفيش إنترنت: مابنعملش فحص خالص
@@ -214,7 +215,7 @@ class TakeAttendanceCubit extends Cubit<TakeAttendanceState> {
       final result = await checkStudentAbsenceUseCase(
         dates: List.of(_checkDates),
         classroomId: lecture.classroom.id,
-        centerId: lecture.center.id,
+        centerId: centerId ?? lecture.center.id,
         studentCode: student.studentId,
       ).timeout(_absenceCheckTimeout);
 
@@ -314,6 +315,9 @@ class TakeAttendanceCubit extends Cubit<TakeAttendanceState> {
 
       emit(TakeAttendanceSuccess('تم تسجيل تعويض ${student.name}'));
       await loadAttendance(lecture.id);
+
+      // الطالب المعوّض ممكن يكون من سنتر تاني، فنفحص غيابه في سنتره هو
+      unawaited(_checkAbsence(student, lecture, centerId: student.center.id));
     } catch (e) {
       emit(TakeAttendanceError('فشل في تسجيل التعويض: ${e.toString()}'));
       await loadAttendance(lecture.id);

@@ -71,4 +71,22 @@ class ExamResultsRemoteDataSourceImpl implements ExamResultsRemoteDataSource {
       throw Exception('فشل في إضافة الدرجة: ${e.toString()}');
     }
   }
+
+  @override
+  Future<void> deleteStudentResult({
+    required int localExamId,
+    required int studentId,
+  }) async {
+    try {
+      final response = await DioHelper.delete(
+        path: Endpoints.deleteStudentResult(localExamId, studentId),
+      );
+
+      if (response.data['status'] != true) {
+        throw Exception(response.data['message'] ?? 'فشل في حذف الدرجة');
+      }
+    } catch (e) {
+      throw Exception('فشل في حذف الدرجة: ${e.toString()}');
+    }
+  }
 }

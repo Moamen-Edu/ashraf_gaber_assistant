@@ -18,6 +18,7 @@ import 'package:samy_mossad_assistant/modules/center_exams/data_source/exam_resu
 import 'package:samy_mossad_assistant/modules/center_exams/data_source/exam_results_repository_impl.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/repository/exam_results_repository.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/add_student_result_usecase.dart';
+import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/delete_student_result_usecase.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/get_exam_results_usecase.dart';
 import 'package:samy_mossad_assistant/modules/center_exams/domain/usecases/get_exam_students_usecase.dart';
 import 'package:samy_mossad_assistant/modules/comments/data_source/comments_remote_data_source.dart';
@@ -37,6 +38,8 @@ import 'package:samy_mossad_assistant/modules/students/domain/usecases/get_filte
 import 'package:samy_mossad_assistant/modules/students/domain/usecases/get_local_students_usecase.dart';
 import 'package:samy_mossad_assistant/modules/students/domain/usecases/get_students_count_usecase.dart';
 import 'package:samy_mossad_assistant/modules/students/domain/usecases/sync_students_usecase.dart';
+import 'package:samy_mossad_assistant/modules/students/domain/usecases/get_student_report_usecase.dart';
+import 'package:samy_mossad_assistant/modules/students/presentation/cubit/student_report_cubit.dart';
 import 'package:samy_mossad_assistant/modules/students/presentation/cubit/students_cubit.dart';
 import 'package:samy_mossad_assistant/modules/lectures/data_source/lectures_remote_data_source.dart';
 import 'package:samy_mossad_assistant/modules/lectures/data_source/lectures_remote_data_source_impl.dart';
@@ -97,6 +100,8 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetLocalStudentsUseCase(sl()));
   sl.registerLazySingleton(() => GetStudentsCountUseCase(sl()));
   sl.registerLazySingleton(() => GetFiltersUseCase(sl()));
+  sl.registerLazySingleton(() => GetStudentReportUseCase(sl()));
+  sl.registerFactory(() => StudentReportCubit(sl()));
 
   // Repository
   sl.registerLazySingleton<StudentsRepository>(() => StudentsRepositoryImpl(remoteDataSource: sl(), localDataSource: sl()));
@@ -157,6 +162,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetExamResultsUseCase(sl()));
   sl.registerLazySingleton(() => GetExamStudentsUseCase(repository: sl()));
   sl.registerLazySingleton(() => AddStudentResultUseCase(repository: sl()));
+  sl.registerLazySingleton(() => DeleteStudentResultUseCase(repository: sl()));
 
   // Repository
   sl.registerLazySingleton<CenterExamsRepository>(() => CenterExamsRepositoryImpl(remoteDataSource: sl()));

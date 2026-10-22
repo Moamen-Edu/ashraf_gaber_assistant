@@ -17,7 +17,7 @@ class ExamResultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) =>
-          ExamResultsCubit(di.sl(), di.sl(), di.sl(), di.sl(), exam.id)
+          ExamResultsCubit(di.sl(), di.sl(), di.sl(), di.sl(), di.sl(), exam.id)
             ..loadExamResults(),
       child: Scaffold(
         appBar: AppBar(
@@ -342,6 +342,19 @@ class ExamResultsScreen extends StatelessWidget {
                                               ),
                                             ],
                                           ),
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.edit,
+                                              color: Colors.blue,
+                                            ),
+                                            tooltip: 'تعديل الدرجة',
+                                            onPressed: () =>
+                                                _showEditResultDialog(
+                                                  context,
+                                                  result,
+                                                  exam.totalMarks,
+                                                ),
+                                          ),
                                           PopupMenuButton<bool>(
                                             icon: const Icon(
                                               Icons.chat,
@@ -410,20 +423,88 @@ class ExamResultsScreen extends StatelessWidget {
     return Colors.red;
   }
 
-  void _showResultDetails(
+  Future<void> _showEditResultDialog(
     BuildContext context,
+    ExamResultEntity result,
+    num totalMarks,
+  ) async {
+    final cubit = context.read<ExamResultsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _EditResultDialog(
+        result: result,
+        totalMarks: totalMarks,
+        cubit: cubit,
+      ),
+    );
+
+    if (saved == true) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('تم تعديل الدرجة بنجاح'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      await cubit.loadExamResults();
+    }
+  }
+
+  Future<void> _confirmDeleteResult(
+    BuildContext context,
+    ExamResultEntity result,
+  ) async {
+    final cubit = context.read<ExamResultsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف الدرجة'),
+        content: Text('هل أنت متأكد من حذف درجة ${result.studentName}؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final error = await cubit.deleteResult(studentCode: result.studentCode);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'تم حذف الدرجة بنجاح'),
+        backgroundColor: error == null ? Colors.green : Colors.red,
+      ),
+    );
+    if (error == null) await cubit.loadExamResults();
+  }
+
+  void _showResultDetails(
+    BuildContext screenContext,
     ExamResultEntity result,
     int totalMarks,
   ) {
     final percentage = (result.mark / totalMarks * 100);
 
     showModalBottomSheet(
-      context: context,
+      context: screenContext,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
+      builder: (context) => SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -482,6 +563,42 @@ class ExamResultsScreen extends StatelessWidget {
               _buildDetailRow(Icons.note, 'ملاحظات', result.notes!),
             ],
             const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _showEditResultDialog(screenContext, result, totalMarks);
+                    },
+                    icon: const Icon(Icons.edit, size: 18),
+                    label: const Text('تعديل الدرجة'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _confirmDeleteResult(screenContext, result);
+                    },
+                    icon: const Icon(Icons.delete, size: 18),
+                    label: const Text('حذف الدرجة'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -648,9 +765,126 @@ Future<void> _sendWhatsAppResult(
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   } else {
     if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('لا يمكن فتح تطبيق واتساب')));
+    }
+  }
+}
+
+class _EditResultDialog extends StatefulWidget {
+  final ExamResultEntity result;
+  final num totalMarks;
+  final ExamResultsCubit cubit;
+
+  const _EditResultDialog({
+    required this.result,
+    required this.totalMarks,
+    required this.cubit,
+  });
+
+  @override
+  State<_EditResultDialog> createState() => _EditResultDialogState();
+}
+
+class _EditResultDialogState extends State<_EditResultDialog> {
+  late final TextEditingController _markController;
+  late final TextEditingController _notesController;
+  final _formKey = GlobalKey<FormState>();
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final mark = widget.result.mark;
+    _markController = TextEditingController(
+      text: mark % 1 == 0 ? mark.toInt().toString() : mark.toString(),
+    );
+    _notesController = TextEditingController(text: widget.result.notes ?? '');
+  }
+
+  @override
+  void dispose() {
+    _markController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    final notes = _notesController.text.trim();
+    final ok = await widget.cubit.updateResult(
+      studentId: widget.result.studentCode,
+      mark: double.parse(_markController.text),
+      notes: notes.isEmpty ? null : notes,
+    );
+    if (!mounted) return;
+
+    if (ok) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا يمكن فتح تطبيق واتساب')),
+        const SnackBar(
+          content: Text('فشل في تعديل الدرجة'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('تعديل درجة ${widget.result.studentName}'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _markController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'الدرجة *',
+                hintText: 'من ${widget.totalMarks}',
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) {
+                final mark = double.tryParse(value ?? '');
+                if (mark == null) return 'من فضلك أدخل رقم صحيح';
+                if (mark < 0 || mark > widget.totalMarks) {
+                  return 'الدرجة يجب أن تكون بين 0 و ${widget.totalMarks}';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _notesController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'ملاحظات (اختياري)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.pop(context, false),
+          child: const Text('إلغاء'),
+        ),
+        ElevatedButton(
+          onPressed: _isSaving ? null : _save,
+          child: Text(_isSaving ? 'جاري الحفظ...' : 'حفظ'),
+        ),
+      ],
+    );
   }
 }

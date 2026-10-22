@@ -13,4 +13,8 @@ abstract class ExamResultsRemoteDataSource {
     required double mark,
     String? notes,
   });
+  Future<void> deleteStudentResult({
+    required int localExamId,
+    required int studentId,
+  });
 }

@@ -14,4 +14,8 @@ abstract class ExamResultsRepository {
     required double mark,
     String? notes,
   });
+  Future<Either<String, void>> deleteStudentResult({
+    required int localExamId,
+    required int studentId,
+  });
 }

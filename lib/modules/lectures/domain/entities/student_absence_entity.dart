@@ -1,5 +1,34 @@
 import 'package:equatable/equatable.dart';
 
+/// الامتحان المحلي المربوط بالمحاضرة ودرجة الطالب فيه (لو اتحط له درجة).
+class LectureExamEntity extends Equatable {
+  final int localExamId;
+  final String name;
+  final num totalMarks;
+  final bool hasResult;
+  final num? mark;
+  final String? notes;
+
+  const LectureExamEntity({
+    required this.localExamId,
+    required this.name,
+    required this.totalMarks,
+    required this.hasResult,
+    this.mark,
+    this.notes,
+  });
+
+  @override
+  List<Object?> get props => [
+    localExamId,
+    name,
+    totalMarks,
+    hasResult,
+    mark,
+    notes,
+  ];
+}
+
 /// حالة الطالب في محاضرة: attended / not_attended / not_recorded
 class AbsenceLectureEntity extends Equatable {
   final int lectureId;
@@ -13,6 +42,9 @@ class AbsenceLectureEntity extends Equatable {
   final bool isMakeUp;
   final String? notes;
 
+  /// null لو المحاضرة مش مربوطة بامتحان
+  final LectureExamEntity? localExam;
+
   const AbsenceLectureEntity({
     required this.lectureId,
     required this.description,
@@ -24,6 +56,7 @@ class AbsenceLectureEntity extends Equatable {
     this.attendedAt,
     this.isMakeUp = false,
     this.notes,
+    this.localExam,
   });
 
   bool get isAttended => status == 'attended';
@@ -41,6 +74,7 @@ class AbsenceLectureEntity extends Equatable {
     attendedAt,
     isMakeUp,
     notes,
+    localExam,
   ];
 }
 

@@ -13,6 +13,7 @@ class CommentsCubit extends Cubit<CommentsState> {
     required this.replyToCommentUseCase,
   }) : super(CommentsInitial());
 
+  int _totalAll = 0;
   int _totalUnread = 0;
   int _totalRead = 0;
 
@@ -45,13 +46,9 @@ class CommentsCubit extends Cubit<CommentsState> {
     );
 
     result.fold((error) => emit(CommentsError(error)), (pagination) {
-      // Calculate totals only on first page load
-      if (page == 1) {
-        if (filter == CommentFilter.all) {
-          _totalUnread = pagination.comments.where((c) => !c.isRead).length;
-          _totalRead = pagination.comments.where((c) => c.isRead).length;
-        }
-      }
+      _totalAll = pagination.allCount;
+      _totalUnread = pagination.unreadCount;
+      _totalRead = pagination.readCount;
 
       emit(
         CommentsLoaded(
@@ -59,6 +56,7 @@ class CommentsCubit extends Cubit<CommentsState> {
           currentPage: pagination.currentPage,
           lastPage: pagination.lastPage,
           total: pagination.total,
+          totalAll: _totalAll,
           totalUnread: _totalUnread,
           totalRead: _totalRead,
           filter: filter,
@@ -92,10 +90,16 @@ class CommentsCubit extends Cubit<CommentsState> {
       (error) {}, // Ignore error on load more
       (pagination) {
         final allComments = [...currentState.comments, ...pagination.comments];
+        _totalAll = pagination.allCount;
+        _totalUnread = pagination.unreadCount;
+        _totalRead = pagination.readCount;
         emit(
           currentState.copyWith(
             comments: allComments,
             currentPage: pagination.currentPage,
+            totalAll: _totalAll,
+            totalUnread: _totalUnread,
+            totalRead: _totalRead,
           ),
         );
       },
@@ -169,6 +173,15 @@ class CommentsCubit extends Cubit<CommentsState> {
 
         // Update the comment in the current list and return to loaded state
         if (previousState != null) {
+          final oldComment = previousState.comments
+              .where((c) => c.id == updatedComment.id)
+              .firstOrNull;
+          if (oldComment != null && oldComment.isRead != updatedComment.isRead) {
+            final delta = updatedComment.isRead ? 1 : -1;
+            _totalRead += delta;
+            _totalUnread -= delta;
+          }
+
           final updatedComments = previousState.comments.map((comment) {
             if (comment.id == updatedComment.id) {
               return updatedComment;
@@ -177,7 +190,13 @@ class CommentsCubit extends Cubit<CommentsState> {
           }).toList();
 
           // Emit the updated loaded state
-          emit(previousState.copyWith(comments: updatedComments));
+          emit(
+            previousState.copyWith(
+              comments: updatedComments,
+              totalUnread: _totalUnread,
+              totalRead: _totalRead,
+            ),
+          );
         }
       },
     );

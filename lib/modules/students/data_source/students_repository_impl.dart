@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:samy_mossad_assistant/modules/students/data_source/students_local_data_source.dart';
 import 'package:samy_mossad_assistant/modules/students/data_source/students_remote_data_source.dart';
 import 'package:samy_mossad_assistant/modules/students/domain/entities/student_entity.dart';
+import 'package:samy_mossad_assistant/modules/students/domain/entities/student_report_entity.dart';
 import 'package:samy_mossad_assistant/modules/students/domain/repository/students_repository.dart';
 
 class StudentsRepositoryImpl implements StudentsRepository {
@@ -83,6 +84,17 @@ class StudentsRepositoryImpl implements StudentsRepository {
       return Right(centers);
     } catch (e) {
       return Left(e.toString());
+    }
+  }
+
+  @override
+  Future<Either<String, StudentReportEntity>> getStudentFullReport(
+    int studentCode,
+  ) async {
+    try {
+      return Right(await remoteDataSource.getStudentFullReport(studentCode));
+    } catch (e) {
+      return Left(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 }

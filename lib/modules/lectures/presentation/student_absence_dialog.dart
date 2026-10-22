@@ -93,7 +93,7 @@ class _StudentAbsenceDialog extends StatelessWidget {
                   title: 'المحاضرات المطلوبة',
                   child: Column(
                     children: absence.checkedLectures
-                        .map((lecture) => _LectureTile(lecture: lecture))
+                        .map((lecture) => AbsenceLectureTile(lecture: lecture))
                         .toList(),
                   ),
                 ),
@@ -105,7 +105,7 @@ class _StudentAbsenceDialog extends StatelessWidget {
                     children: [
                       if (summary != null) _SummaryRow(summary: summary),
                       ...absence.history.map(
-                        (lecture) => _LectureTile(lecture: lecture),
+                        (lecture) => AbsenceLectureTile(lecture: lecture),
                       ),
                     ],
                   ),
@@ -273,10 +273,10 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-class _LectureTile extends StatelessWidget {
+class AbsenceLectureTile extends StatelessWidget {
   final AbsenceLectureEntity lecture;
 
-  const _LectureTile({required this.lecture});
+  const AbsenceLectureTile({super.key, required this.lecture});
 
   String _hourMinute(String value) {
     // "10:00:00" -> "10:00"
@@ -342,6 +342,8 @@ class _LectureTile extends StatelessWidget {
                     lecture.notes!,
                     style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                   ),
+                const SizedBox(height: 6),
+                _ExamResultLine(exam: lecture.localExam),
               ],
             ),
           ),
@@ -358,6 +360,54 @@ class _LectureTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ExamResultLine extends StatelessWidget {
+  final LectureExamEntity? exam;
+
+  const _ExamResultLine({required this.exam});
+
+  String _fmt(num value) =>
+      value % 1 == 0 ? value.toInt().toString() : value.toString();
+
+  @override
+  Widget build(BuildContext context) {
+    final exam = this.exam;
+    final String text;
+    final Color color;
+    final IconData icon;
+
+    if (exam == null) {
+      text = 'لا يوجد امتحان مربوط بهذه المحاضرة';
+      color = Colors.grey;
+      icon = Icons.assignment_outlined;
+    } else if (exam.hasResult && exam.mark != null) {
+      text = '${exam.name}: ${_fmt(exam.mark!)} من ${_fmt(exam.totalMarks)}';
+      color = Colors.blue;
+      icon = Icons.assignment_turned_in;
+    } else {
+      text = '${exam.name}: لا توجد درجة (لم يمتحن)';
+      color = Colors.red;
+      icon = Icons.assignment_late_outlined;
+    }
+
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

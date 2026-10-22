@@ -56,4 +56,20 @@ class ExamResultsRepositoryImpl implements ExamResultsRepository {
       return Left(e.toString());
     }
   }
+
+  @override
+  Future<Either<String, void>> deleteStudentResult({
+    required int localExamId,
+    required int studentId,
+  }) async {
+    try {
+      await remoteDataSource.deleteStudentResult(
+        localExamId: localExamId,
+        studentId: studentId,
+      );
+      return const Right(null);
+    } catch (e) {
+      return Left(e.toString());
+    }
+  }
 }
