@@ -1,8 +1,8 @@
 class Constants {
-  // static const String baseUrl = "https://ashraf-gaber.codak-e-school.com/api";
-  static const String baseUrl = "http://192.168.1.11/ashraf_gaber/public/api";
-  // static const String storage = "https://ashraf-gaber.codak-e-school.com/storage";
-  static const String storage = "http://192.168.1.11/ashraf_gaber/public/storage"; 
+  static const String baseUrl = "https://ashraf-gaber.codak-e-school.com/api";
+  // static const String baseUrl = "http://192.168.1.11/ashraf_gaber/public/api";
+  static const String storage = "https://ashraf-gaber.codak-e-school.com/storage";
+  // static const String storage = "http://192.168.1.11/ashraf_gaber/public/storage"; 
 }
 
 class Endpoints {
