@@ -6,10 +6,35 @@ import 'package:samy_mossad_assistant/core/constants.dart';
 
 import 'cache_helper.dart';
 
+/// validateStatus accepts every status code and callers read `response.data['status']`,
+/// so a non-JSON body (e.g. the server's HTML 500 page) used to surface as
+/// "type 'String' is not a subtype of type 'int' of 'index'". Turn such bodies
+/// into the API's usual error shape so callers show a readable message.
+class NonJsonResponseInterceptor extends Interceptor {
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    final data = response.data;
+    if (response.requestOptions.responseType == ResponseType.json &&
+        (data == null || data is String)) {
+      final statusCode = response.statusCode ?? 0;
+      response.data = <String, dynamic>{
+        'status': false,
+        'statusCode': statusCode,
+        'data': null,
+        'message': 'حدث خطأ في الخادم ($statusCode)، حاول مرة أخرى',
+      };
+    }
+    handler.next(response);
+  }
+}
+
 class DioHelper {
   static Dio dio = Dio();
 
   static init() {
+    if (dio.interceptors.whereType<NonJsonResponseInterceptor>().isEmpty) {
+      dio.interceptors.add(NonJsonResponseInterceptor());
+    }
     dio.interceptors.add(
       PrettyDioLogger(
         requestHeader: true,
